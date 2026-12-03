@@ -196,7 +196,9 @@ input[type="text"]:focus { border-color: var(--accent); }
   padding: 5px 10px;
   font-size: 13px;
 }
+.score-item.leader { border-color: #eab308; box-shadow: 0 0 8px rgba(234, 179, 8, 0.25); }
 .score-item.dead { opacity: 0.45; text-decoration: line-through; }
+.score-sub { font-size: 11px; color: var(--muted); }
 
 .canvas-stage {
   position: relative;

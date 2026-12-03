@@ -164,6 +164,8 @@ function createRoom(hostId, hostName) {
     powerups: [],
     events: [],
     roundTimer: 0,
+    roundNumber: 0,
+    roundWinner: null,
     powerupTimer: 4,
     nextId: 1,
     botCounter: 1,
@@ -190,6 +192,7 @@ function addPlayerToRoom(room, id, name, isBot) {
     angle: 0,
     alive: false,
     score: 0,
+    kills: 0,
     weapon: 'normal', // 'normal' | 'laser' | 'triple' | 'frag' | 'homing' | 'mine' | 'shield'
     ammo: 0,
     shieldTimer: 0,
@@ -209,6 +212,8 @@ function startRound(room) {
   room.powerupTimer = 5;
   room.state = 'playing';
   room.roundTimer = 0;
+  room.roundNumber += 1;
+  room.roundWinner = null;
 
   const spawns = getSpawnCellPositions(room.maze, room.players.length);
   room.players.forEach((p, idx) => {
@@ -370,7 +375,7 @@ function killTank(room, victim, killer) {
   if (victim.shieldTimer > 0) return;
   victim.alive = false;
   if (killer && killer.id !== victim.id) {
-    killer.score += 1;
+    killer.kills += 1;
   }
   room.events.push({
     type: 'explosion',
@@ -627,6 +632,13 @@ function stepRoom(room) {
     if (alivePlayers.length <= 1) {
       room.state = 'round_end';
       room.roundTimer = 2.2;
+      if (alivePlayers.length === 1) {
+        const winner = alivePlayers[0];
+        winner.score += 1;
+        room.roundWinner = { name: winner.name, color: winner.color.body };
+      } else {
+        room.roundWinner = { name: 'Hòa nhau!', color: '#94a3b8' };
+      }
     }
   } else if (room.state === 'round_end') {
     room.roundTimer -= DT;
@@ -639,6 +651,8 @@ function stepRoom(room) {
   // Broadcast snapshot
   io.to(room.code).emit('state', {
     state: room.state,
+    roundNumber: room.roundNumber,
+    roundWinner: room.roundWinner,
     players: room.players.map((p) => ({
       id: p.id,
       name: p.name,
@@ -649,6 +663,7 @@ function stepRoom(room) {
       angle: Math.round(p.angle * 1000) / 1000,
       alive: p.alive,
       score: p.score,
+      kills: p.kills,
       weapon: p.weapon,
       shielded: p.shieldTimer > 0,
     })),

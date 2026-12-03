@@ -15,6 +15,7 @@ const startGameBtn = document.getElementById('startGameBtn');
 const lobbyPlayers = document.getElementById('lobbyPlayers');
 
 const hudRoomCode = document.getElementById('hudRoomCode');
+const roundBadge = document.getElementById('roundBadge');
 const weaponBadge = document.getElementById('weaponBadge');
 const scoreboard = document.getElementById('scoreboard');
 const hudAddBotBtn = document.getElementById('hudAddBotBtn');
@@ -141,16 +142,27 @@ const WEAPON_LABELS = {
 
 socket.on('state', (snap) => {
   latestSnapshot = snap;
+  if (snap.roundNumber) {
+    roundBadge.textContent = `Ván ${snap.roundNumber}`;
+  }
+
+  // Sort scoreboard by round wins descending, then kills
+  const sortedPlayers = [...snap.players].sort((a, b) => (b.score - a.score) || ((b.kills || 0) - (a.kills || 0)));
+  const topScore = sortedPlayers.length > 0 ? sortedPlayers[0].score : 0;
 
   // Update HUD scoreboard
-  scoreboard.innerHTML = snap.players
+  scoreboard.innerHTML = sortedPlayers
     .map(
-      (p) => `
-      <div class="score-item ${p.alive ? '' : 'dead'}">
+      (p) => {
+        const isLeader = topScore > 0 && p.score === topScore;
+        return `
+      <div class="score-item ${p.alive ? '' : 'dead'} ${isLeader ? 'leader' : ''}">
         <span class="dot" style="background:${p.color.body}"></span>
-        <span>${escapeHtml(p.name)}</span>
+        <span>${isLeader ? '👑 ' : ''}${escapeHtml(p.name)}</span>
         <strong>${p.score}</strong>
-      </div>`
+        <span class="score-sub">(${p.kills || 0} hạ)</span>
+      </div>`;
+      }
     )
     .join('');
 
@@ -525,6 +537,28 @@ function render(now) {
     ctx.fillStyle = '#334155';
     for (const w of currentMaze.walls) {
       ctx.fillRect(w.x, w.y, w.w, w.h);
+    }
+
+    // Round end winner banner
+    if (latestSnapshot && latestSnapshot.state === 'round_end' && latestSnapshot.roundWinner) {
+      ctx.save();
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.78)';
+      ctx.beginPath();
+      ctx.roundRect(canvas.width / 2 - 190, canvas.height / 2 - 36, 380, 72, 14);
+      ctx.fill();
+      ctx.strokeStyle = latestSnapshot.roundWinner.color || '#38bdf8';
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+
+      ctx.fillStyle = '#f8fafc';
+      ctx.font = 'bold 20px Segoe UI, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      const label = latestSnapshot.roundWinner.name === 'Hòa nhau!'
+        ? '💥 Hòa nhau! Đang tạo ván mới...'
+        : `🏆 ${latestSnapshot.roundWinner.name} thắng ván!`;
+      ctx.fillText(label, canvas.width / 2, canvas.height / 2);
+      ctx.restore();
     }
   }
 
