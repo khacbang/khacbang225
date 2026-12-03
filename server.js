@@ -498,13 +498,13 @@ function stepRoom(room) {
     }
 
     if (wallContact) {
-      // Apply strong wall friction: damp tangential slide & turning resistance when scraping walls
+      // Apply heavy wall friction: strong drag & turning resistance when scraping walls
       const dx = p.x - prevX;
       const dy = p.y - prevY;
-      const WALL_SLIDE_FACTOR = 0.35;
+      const WALL_SLIDE_FACTOR = 0.14;
       p.x = prevX + dx * WALL_SLIDE_FACTOR;
       p.y = prevY + dy * WALL_SLIDE_FACTOR;
-      p.angle = prevAngle + (p.angle - prevAngle) * 0.72;
+      p.angle = prevAngle + (p.angle - prevAngle) * 0.45;
     }
 
     // Check powerup pickup
