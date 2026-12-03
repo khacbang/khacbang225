@@ -235,8 +235,21 @@ function fireWeapon(room, tank) {
   if (!tank.alive || tank.cooldown > 0) return;
 
   const barrelLen = TANK_RADIUS + 8;
-  const mx = tank.x + Math.cos(tank.angle) * barrelLen;
-  const my = tank.y + Math.sin(tank.angle) * barrelLen;
+  const dirX = Math.cos(tank.angle);
+  const dirY = Math.sin(tank.angle);
+  const barrelWallHit = raycastWalls(tank.x, tank.y, dirX, dirY, room.maze.walls, barrelLen + BULLET_RADIUS);
+  const spawnDist = barrelWallHit ? Math.max(0, barrelWallHit.t - BULLET_RADIUS - 0.5) : barrelLen;
+  const mx = tank.x + dirX * spawnDist;
+  const my = tank.y + dirY * spawnDist;
+
+  // If barrel is pressed into a wall, reflect initial shot angle off the wall normal
+  let fireAngle = tank.angle;
+  if (barrelWallHit) {
+    const dot = dirX * barrelWallHit.nx + dirY * barrelWallHit.ny;
+    if (dot < 0) {
+      fireAngle = Math.atan2(dirY - 2 * dot * barrelWallHit.ny, dirX - 2 * dot * barrelWallHit.nx);
+    }
+  }
 
   if (tank.weapon === 'laser') {
     tank.cooldown = 0.4;
@@ -244,8 +257,8 @@ function fireWeapon(room, tank) {
     const points = [{ x: mx, y: my }];
     let cx = mx;
     let cy = my;
-    let dx = Math.cos(tank.angle);
-    let dy = Math.sin(tank.angle);
+    let dx = Math.cos(fireAngle);
+    let dy = Math.sin(fireAngle);
 
     for (let bounce = 0; bounce < 5; bounce++) {
       const hit = raycastWalls(cx, cy, dx, dy, room.maze.walls, 1800);
@@ -278,12 +291,14 @@ function fireWeapon(room, tank) {
   const ownedBullets = room.bullets.filter((b) => b.ownerId === tank.id).length;
   if (tank.weapon === 'normal' && ownedBullets >= MAX_BULLETS_PER_TANK) return;
 
+  const initialBounces = barrelWallHit ? 1 : 0;
+
   if (tank.weapon === 'triple') {
     tank.cooldown = 0.28;
     tank.ammo--;
     if (tank.ammo <= 0) tank.weapon = 'normal';
     for (const offset of [-0.22, 0, 0.22]) {
-      spawnBullet(room, tank, mx, my, tank.angle + offset, 'normal', BULLET_SPEED, 6.0);
+      spawnBullet(room, tank, mx, my, fireAngle + offset, 'normal', BULLET_SPEED, 6.0, initialBounces);
     }
     room.events.push({ type: 'shoot', x: mx, y: my });
     return;
@@ -292,7 +307,7 @@ function fireWeapon(room, tank) {
   if (tank.weapon === 'frag') {
     tank.cooldown = 0.4;
     tank.weapon = 'normal';
-    spawnBullet(room, tank, mx, my, tank.angle, 'frag', 260, 1.5);
+    spawnBullet(room, tank, mx, my, fireAngle, 'frag', 260, 1.5, initialBounces);
     room.events.push({ type: 'shoot', x: mx, y: my });
     return;
   }
@@ -300,7 +315,7 @@ function fireWeapon(room, tank) {
   if (tank.weapon === 'homing') {
     tank.cooldown = 0.4;
     tank.weapon = 'normal';
-    spawnBullet(room, tank, mx, my, tank.angle, 'homing', 255, 7.5);
+    spawnBullet(room, tank, mx, my, fireAngle, 'homing', 255, 7.5, initialBounces);
     room.events.push({ type: 'shoot', x: mx, y: my });
     return;
   }
@@ -334,11 +349,11 @@ function fireWeapon(room, tank) {
 
   // Normal shot
   tank.cooldown = 0.16;
-  spawnBullet(room, tank, mx, my, tank.angle, 'normal', BULLET_SPEED, BULLET_LIFETIME);
+  spawnBullet(room, tank, mx, my, fireAngle, 'normal', BULLET_SPEED, BULLET_LIFETIME, initialBounces);
   room.events.push({ type: 'shoot', x: mx, y: my });
 }
 
-function spawnBullet(room, tank, x, y, angle, kind, speed, life) {
+function spawnBullet(room, tank, x, y, angle, kind, speed, life, initialBounces = 0) {
   room.bullets.push({
     id: room.nextId++,
     ownerId: tank.id,
@@ -351,7 +366,7 @@ function spawnBullet(room, tank, x, y, angle, kind, speed, life) {
     radius: kind === 'frag' ? 6 : BULLET_RADIUS,
     life,
     age: 0,
-    bounces: 0,
+    bounces: initialBounces,
   });
 }
 
@@ -594,7 +609,7 @@ function stepRoom(room) {
 
       for (const p of room.players) {
         if (!p.alive) continue;
-        if (p.id === b.ownerId && b.age < 0.16) continue;
+        if (p.id === b.ownerId && b.bounces === 0 && b.age < 0.16) continue;
         if (Math.hypot(p.x - b.x, p.y - b.y) <= TANK_RADIUS + b.radius) {
           const killer = room.players.find((pl) => pl.id === b.ownerId);
           killTank(room, p, killer);
