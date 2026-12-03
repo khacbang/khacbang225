@@ -146,21 +146,22 @@ socket.on('state', (snap) => {
     roundBadge.textContent = `Ván ${snap.roundNumber}`;
   }
 
-  // Sort scoreboard by round wins descending, then kills
-  const sortedPlayers = [...snap.players].sort((a, b) => (b.score - a.score) || ((b.kills || 0) - (a.kills || 0)));
-  const topScore = sortedPlayers.length > 0 ? sortedPlayers[0].score : 0;
+  // Sort scoreboard by kills (số mạng kết liễu) descending, then round wins
+  const sortedPlayers = [...snap.players].sort((a, b) => ((b.kills || 0) - (a.kills || 0)) || (b.score - a.score));
+  const topKills = sortedPlayers.length > 0 ? (sortedPlayers[0].kills || 0) : 0;
 
   // Update HUD scoreboard
   scoreboard.innerHTML = sortedPlayers
     .map(
       (p) => {
-        const isLeader = topScore > 0 && p.score === topScore;
+        const kills = p.kills || 0;
+        const isLeader = topKills > 0 && kills === topKills;
         return `
       <div class="score-item ${p.alive ? '' : 'dead'} ${isLeader ? 'leader' : ''}">
         <span class="dot" style="background:${p.color.body}"></span>
         <span>${isLeader ? '👑 ' : ''}${escapeHtml(p.name)}</span>
-        <strong>${p.score}</strong>
-        <span class="score-sub">(${p.kills || 0} hạ)</span>
+        <strong>${kills}</strong>
+        <span class="score-sub">(${p.score} ván)</span>
       </div>`;
       }
     )
