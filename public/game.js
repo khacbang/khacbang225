@@ -105,9 +105,9 @@ socket.on('joined', ({ code, playerId }) => {
 
 socket.on('lobby_update', (data) => {
   isHost = data.hostId === myId;
-  addBotBtn.classList.toggle('hidden', !isHost || data.players.length >= 4);
+  addBotBtn.classList.toggle('hidden', !isHost || data.players.length >= 6);
   startGameBtn.classList.toggle('hidden', !isHost);
-  hudAddBotBtn.classList.toggle('hidden', !isHost || data.players.length >= 4);
+  hudAddBotBtn.classList.toggle('hidden', !isHost || data.players.length >= 6);
 
   lobbyPlayers.innerHTML = data.players
     .map(

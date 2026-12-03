@@ -29,6 +29,8 @@ const TANK_COLORS = [
   { body: '#f43f5e', dark: '#be123c', name: 'Đỏ' },
   { body: '#4ade80', dark: '#15803d', name: 'Xanh Lá' },
   { body: '#facc15', dark: '#a16207', name: 'Vàng' },
+  { body: '#c084fc', dark: '#7e22ce', name: 'Tím' },
+  { body: '#fb923c', dark: '#c2410c', name: 'Cam' },
 ];
 
 const POWERUP_TYPES = ['laser', 'triple', 'frag', 'homing', 'mine', 'shield'];
@@ -721,7 +723,7 @@ io.on('connection', (socket) => {
     const cleanCode = String(code || '').trim().toUpperCase();
     const room = rooms.get(cleanCode);
     if (!room) return socket.emit('error_msg', 'Không tìm thấy phòng có mã ' + cleanCode);
-    if (room.players.length >= 4) return socket.emit('error_msg', 'Phòng đã đầy (tối đa 4 xe).');
+    if (room.players.length >= 6) return socket.emit('error_msg', 'Phòng đã đầy (tối đa 6 xe).');
 
     addPlayerToRoom(room, socket.id, name || `Player ${room.players.length + 1}`, false);
     currentRoom = room;
@@ -735,7 +737,7 @@ io.on('connection', (socket) => {
 
   socket.on('add_bot', () => {
     if (!currentRoom || currentRoom.hostId !== socket.id) return;
-    if (currentRoom.players.length >= 4) return;
+    if (currentRoom.players.length >= 6) return;
     addPlayerToRoom(currentRoom, `bot_${currentRoom.botCounter}`, `Bot ${currentRoom.botCounter}`, true);
     currentRoom.botCounter++;
     emitLobby(currentRoom);
