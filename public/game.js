@@ -161,7 +161,7 @@ socket.on('state', (snap) => {
         <span class="dot" style="background:${p.color.body}"></span>
         <span>${isLeader ? '👑 ' : ''}${escapeHtml(p.name)}</span>
         <strong>${kills}</strong>
-        <span class="score-sub">(${p.score} ván)</span>
+        <span class="score-sub">(<strong>${p.score}</strong>)</span>
       </div>`;
       }
     )
