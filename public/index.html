@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AZ Tank Online</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="app">
+    <header class="topbar">
+      <div class="brand">
+        <span class="badge">AZ</span>
+        <div>
+          <h1>AZ TANK ONLINE</h1>
+          <p class="subtitle">Bắn xe tăng mê cung · Đạn nảy tường · Laptop Multiplayer</p>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <button id="soundToggle" class="btn btn-ghost" title="Bật/Tắt âm thanh">🔊 Âm thanh: Bật</button>
+      </div>
+    </header>
+
+    <!-- LOBBY VIEW -->
+    <main id="lobbyView" class="lobby-wrap">
+      <section class="card hero-card">
+        <h2>Vào chiến trường</h2>
+        <div class="field">
+          <label for="playerName">Tên của bạn</label>
+          <input id="playerName" type="text" maxlength="16" placeholder="Ví dụ: HoangAnh" value="Tanker" />
+        </div>
+
+        <div class="lobby-actions">
+          <button id="createRoomBtn" class="btn btn-primary">＋ Tạo phòng mới</button>
+          <div class="join-group">
+            <input id="roomCodeInput" type="text" maxlength="4" placeholder="Mã phòng (VD: AB12)" />
+            <button id="joinRoomBtn" class="btn btn-secondary">Vào phòng</button>
+          </div>
+        </div>
+        <p id="lobbyError" class="error-text"></p>
+
+        <div class="guide-grid">
+          <div class="guide-box">
+            <h3>⌨️ Điều khiển Laptop</h3>
+            <ul>
+              <li><strong>W / ↑</strong> : Tiến lên &nbsp;|&nbsp; <strong>S / ↓</strong> : Lùi lại</li>
+              <li><strong>A / ←</strong> : Xoay trái &nbsp;|&nbsp; <strong>D / →</strong> : Xoay phải</li>
+              <li><strong>Space</strong> : Bắn (tối đa 5 viên thường trên sân)</li>
+            </ul>
+          </div>
+          <div class="guide-box">
+            <h3>⚡ Vũ khí đặc biệt</h3>
+            <ul>
+              <li><span class="tag tag-laser">Laser</span> Tia phản xạ tức thì qua tường</li>
+              <li><span class="tag tag-triple">3 Tia</span> Bắn chùm 3 viên nảy tường</li>
+              <li><span class="tag tag-frag">Bom chùm</span> Nổ tung thành 8 mảnh đạn</li>
+              <li><span class="tag tag-homing">Tên lửa</span> Tự đuổi mục tiêu gần nhất</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- ROOM WAITING VIEW -->
+      <section id="roomWaitCard" class="card hidden">
+        <div class="room-header">
+          <div>
+            <span class="label-sm">MÃ PHÒNG</span>
+            <div class="room-code-row">
+              <strong id="displayRoomCode">----</strong>
+              <button id="copyCodeBtn" class="btn btn-ghost btn-sm">Sao chép</button>
+            </div>
+          </div>
+          <div class="room-btns">
+            <button id="addBotBtn" class="btn btn-secondary hidden">＋ Thêm Bot AI</button>
+            <button id="startGameBtn" class="btn btn-primary hidden">▶ Bắt đầu trận</button>
+          </div>
+        </div>
+        <p class="hint">Tối đa 4 xe. Nếu chỉ có 1 người, bấm Bắt đầu sẽ tự thêm 1 Bot AI để đấu.</p>
+        <div id="lobbyPlayers" class="player-list"></div>
+      </section>
+    </main>
+
+    <!-- GAME VIEW -->
+    <main id="gameView" class="game-wrap hidden">
+      <div class="hud">
+        <div class="hud-left">
+          <span class="room-pill">Phòng: <strong id="hudRoomCode">----</strong></span>
+          <span id="weaponBadge" class="weapon-pill">Đạn thường</span>
+        </div>
+        <div id="scoreboard" class="scoreboard"></div>
+        <div class="hud-right">
+          <button id="hudAddBotBtn" class="btn btn-ghost btn-sm hidden">＋ Bot</button>
+        </div>
+      </div>
+
+      <div class="canvas-stage">
+        <canvas id="gameCanvas" width="924" height="672"></canvas>
+        <div id="killFeed" class="kill-feed"></div>
+      </div>
+    </main>
+  </div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>

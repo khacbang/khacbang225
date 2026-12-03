@@ -1,0 +1,236 @@
+:root {
+  --bg: #0b1120;
+  --surface: #131c31;
+  --surface-2: #1b2742;
+  --border: #263556;
+  --text: #e2e8f0;
+  --muted: #94a3b8;
+  --accent: #38bdf8;
+  --accent-2: #22c55e;
+  --danger: #f43f5e;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+  background: radial-gradient(circle at top, #172542 0%, var(--bg) 65%);
+  color: var(--text);
+  min-height: 100vh;
+}
+
+.hidden { display: none !important; }
+
+#app {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 16px 20px 24px;
+}
+
+.topbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 18px;
+}
+
+.brand { display: flex; align-items: center; gap: 12px; }
+.badge {
+  width: 44px; height: 44px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #38bdf8, #3b82f6);
+  color: #081226;
+  font-weight: 900;
+  font-size: 18px;
+  display: grid;
+  place-items: center;
+  box-shadow: 0 6px 20px rgba(56, 189, 248, 0.3);
+}
+.brand h1 { font-size: 20px; letter-spacing: 0.6px; }
+.subtitle { font-size: 13px; color: var(--muted); }
+
+.btn {
+  border: none;
+  border-radius: 10px;
+  padding: 10px 16px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 0.1s ease, opacity 0.15s ease;
+}
+.btn:hover { opacity: 0.92; }
+.btn:active { transform: scale(0.98); }
+.btn-sm { padding: 6px 12px; font-size: 13px; }
+.btn-primary { background: linear-gradient(135deg, #38bdf8, #2563eb); color: #fff; }
+.btn-secondary { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); }
+.btn-ghost { background: rgba(255, 255, 255, 0.06); color: var(--text); border: 1px solid var(--border); }
+
+.lobby-wrap {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 16px;
+}
+
+.card {
+  background: rgba(19, 28, 49, 0.92);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 22px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+}
+
+.hero-card h2 { margin-bottom: 14px; font-size: 18px; }
+.field { margin-bottom: 14px; }
+.field label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 6px; }
+
+input[type="text"] {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  color: var(--text);
+  border-radius: 10px;
+  padding: 10px 14px;
+  font-size: 14px;
+  outline: none;
+}
+input[type="text"]:focus { border-color: var(--accent); }
+#playerName { width: 260px; }
+
+.lobby-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+}
+.join-group { display: flex; gap: 8px; }
+#roomCodeInput { width: 170px; text-transform: uppercase; letter-spacing: 2px; font-weight: 700; }
+
+.error-text { color: #fb7185; font-size: 13px; margin-top: 10px; min-height: 18px; }
+
+.guide-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+  margin-top: 18px;
+}
+.guide-box {
+  background: rgba(11, 17, 32, 0.65);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 14px;
+}
+.guide-box h3 { font-size: 14px; margin-bottom: 8px; color: var(--accent); }
+.guide-box ul { list-style: none; font-size: 13px; line-height: 1.8; color: #cbd5e1; }
+
+.tag {
+  display: inline-block;
+  padding: 1px 7px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  margin-right: 6px;
+}
+.tag-laser { background: rgba(244, 63, 94, 0.2); color: #fda4af; }
+.tag-triple { background: rgba(56, 189, 248, 0.2); color: #7dd3fc; }
+.tag-frag { background: rgba(251, 146, 60, 0.2); color: #fdba74; }
+.tag-homing { background: rgba(192, 132, 252, 0.2); color: #d8b4fe; }
+
+.room-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 10px;
+}
+.label-sm { font-size: 11px; color: var(--muted); letter-spacing: 1px; }
+.room-code-row { display: flex; align-items: center; gap: 10px; margin-top: 2px; }
+.room-code-row strong { font-size: 26px; letter-spacing: 4px; color: var(--accent); }
+.room-btns { display: flex; gap: 10px; }
+.hint { font-size: 13px; color: var(--muted); margin-bottom: 14px; }
+
+.player-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 10px;
+}
+.player-chip {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 10px 12px;
+}
+.dot { width: 14px; height: 14px; border-radius: 50%; flex-shrink: 0; }
+
+/* GAME VIEW */
+.game-wrap { display: flex; flex-direction: column; gap: 12px; }
+
+.hud {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 10px 14px;
+  gap: 12px;
+}
+.hud-left, .hud-right { display: flex; align-items: center; gap: 10px; }
+.room-pill, .weapon-pill {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  padding: 5px 10px;
+  border-radius: 8px;
+  font-size: 13px;
+}
+.weapon-pill { color: #fde047; font-weight: 600; }
+
+.scoreboard { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
+.score-item {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 5px 10px;
+  font-size: 13px;
+}
+.score-item.dead { opacity: 0.45; text-decoration: line-through; }
+
+.canvas-stage {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  background: #0f172a;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 12px;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.45);
+}
+
+#gameCanvas {
+  background: #f8fafc;
+  border-radius: 8px;
+  max-width: 100%;
+  height: auto;
+  display: block;
+}
+
+.kill-feed {
+  position: absolute;
+  top: 20px;
+  right: 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  pointer-events: none;
+}
+.kill-toast {
+  background: rgba(15, 23, 42, 0.85);
+  color: #f8fafc;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  padding: 5px 10px;
+  border-radius: 8px;
+  font-size: 12px;
+}
