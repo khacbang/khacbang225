@@ -696,18 +696,22 @@ function stepRoom(room) {
       }
     }
 
-    // Check powerup pickup
-    for (let i = room.powerups.length - 1; i >= 0; i--) {
-      const pu = room.powerups[i];
-      if (Math.hypot(p.x - pu.x, p.y - pu.y) < TANK_RADIUS + 14) {
-        if (pu.kind === 'shield') {
-          p.shieldTimer = 6.0;
-        } else {
-          p.weapon = pu.kind;
-          p.ammo = pu.kind === 'triple' ? 3 : pu.kind === 'gatling' ? 18 : 1;
+    // Check powerup pickup (limit: 1 special weapon/shield at a time)
+    const hasActiveFrag = room.bullets.some((b) => b.ownerId === p.id && b.kind === 'frag');
+    if (p.weapon === 'normal' && p.shieldTimer <= 0 && !hasActiveFrag) {
+      for (let i = room.powerups.length - 1; i >= 0; i--) {
+        const pu = room.powerups[i];
+        if (Math.hypot(p.x - pu.x, p.y - pu.y) < TANK_RADIUS + 14) {
+          if (pu.kind === 'shield') {
+            p.shieldTimer = 6.0;
+          } else {
+            p.weapon = pu.kind;
+            p.ammo = pu.kind === 'triple' ? 3 : pu.kind === 'gatling' ? 18 : 1;
+          }
+          room.events.push({ type: 'powerup', x: pu.x, y: pu.y, kind: pu.kind });
+          room.powerups.splice(i, 1);
+          break;
         }
-        room.events.push({ type: 'powerup', x: pu.x, y: pu.y, kind: pu.kind });
-        room.powerups.splice(i, 1);
       }
     }
 

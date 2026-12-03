@@ -495,8 +495,9 @@ function computeLaserPreview(x, y, angle, maze) {
   return points;
 }
 
-function drawHomingMissile(b, now) {
+function drawHomingMissile(b, now, targetColor) {
   const ang = b.angle || 0;
+  const accent = targetColor || '#ef4444';
   ctx.save();
   ctx.translate(b.x, b.y);
   ctx.rotate(ang);
@@ -520,8 +521,8 @@ function drawHomingMissile(b, now) {
     ctx.fill();
   }
 
-  // Swept red tail fins
-  ctx.fillStyle = '#dc2626';
+  // Swept tail fins matching target accent
+  ctx.fillStyle = accent;
   ctx.beginPath();
   ctx.moveTo(-4, -3);
   ctx.lineTo(-9, -6.5);
@@ -535,11 +536,11 @@ function drawHomingMissile(b, now) {
   // Metallic missile body
   ctx.fillStyle = '#1e293b';
   ctx.fillRect(-7, -3, 12, 6);
-  ctx.fillStyle = '#94a3b8';
+  ctx.fillStyle = '#cbd5e1';
   ctx.fillRect(-4, -1.5, 8, 3);
 
-  // Red pointed warhead nose cone
-  ctx.fillStyle = '#ef4444';
+  // Pointed warhead nose cone matching target accent
+  ctx.fillStyle = accent;
   ctx.beginPath();
   ctx.moveTo(11, 0);
   ctx.lineTo(5, -3.5);
@@ -737,17 +738,22 @@ function render(now) {
       // Bullets & Homing Missiles
       for (const b of latestSnapshot.bullets) {
         if (b.kind === 'homing') {
-          drawHomingMissile(b, now);
-          if (Math.random() < 0.55) {
+          const targetTank = (b.locked && b.targetId)
+            ? latestSnapshot.players.find((p) => p.id === b.targetId)
+            : null;
+          const targetColor = targetTank ? targetTank.color.body : null;
+          const trailColor = targetColor || '#94a3b8';
+          drawHomingMissile(b, now, targetColor);
+          if (Math.random() < 0.9) {
             const ang = b.angle || 0;
             particles.push({
-              x: b.x - Math.cos(ang) * 9,
-              y: b.y - Math.sin(ang) * 9,
-              vx: -Math.cos(ang) * 25 + (Math.random() - 0.5) * 18,
-              vy: -Math.sin(ang) * 25 + (Math.random() - 0.5) * 18,
-              r: b.locked ? 2.6 : 1.8,
-              color: b.locked ? '#fb923c' : '#94a3b8',
-              life: 0.28,
+              x: b.x - Math.cos(ang) * 10,
+              y: b.y - Math.sin(ang) * 10,
+              vx: -Math.cos(ang) * 16 + (Math.random() - 0.5) * 16,
+              vy: -Math.sin(ang) * 16 + (Math.random() - 0.5) * 16,
+              r: b.locked ? 4.2 + Math.random() * 2.2 : 2.5,
+              color: trailColor,
+              life: 0.55,
             });
           }
           continue;
