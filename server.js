@@ -465,6 +465,10 @@ function stepRoom(room) {
     if (p.cooldown > 0) p.cooldown = Math.max(0, p.cooldown - DT);
     if (p.shieldTimer > 0) p.shieldTimer = Math.max(0, p.shieldTimer - DT);
 
+    const prevX = p.x;
+    const prevY = p.y;
+    const prevAngle = p.angle;
+
     if (p.input.left) p.angle -= TANK_TURN_SPEED * DT;
     if (p.input.right) p.angle += TANK_TURN_SPEED * DT;
 
@@ -475,15 +479,27 @@ function stepRoom(room) {
     p.x += Math.cos(p.angle) * speed * DT;
     p.y += Math.sin(p.angle) * speed * DT;
 
-    // Resolve wall collisions (2 passes for corners)
+    // Resolve wall collisions (2 passes for corners) with realistic wall friction
+    let wallContact = false;
     for (let pass = 0; pass < 2; pass++) {
       for (const w of room.maze.walls) {
         const col = resolveCircleRect(p.x, p.y, TANK_RADIUS, w);
         if (col) {
+          wallContact = true;
           p.x += col.nx * col.overlap;
           p.y += col.ny * col.overlap;
         }
       }
+    }
+
+    if (wallContact) {
+      // Apply strong wall friction: damp tangential slide & turning resistance when scraping walls
+      const dx = p.x - prevX;
+      const dy = p.y - prevY;
+      const WALL_SLIDE_FACTOR = 0.35;
+      p.x = prevX + dx * WALL_SLIDE_FACTOR;
+      p.y = prevY + dy * WALL_SLIDE_FACTOR;
+      p.angle = prevAngle + (p.angle - prevAngle) * 0.72;
     }
 
     // Check powerup pickup
