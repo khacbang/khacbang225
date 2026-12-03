@@ -51,10 +51,12 @@
           <div class="guide-box">
             <h3>⚡ Vũ khí đặc biệt</h3>
             <ul>
-              <li><span class="tag tag-laser">Laser</span> Tia phản xạ tức thì qua tường</li>
+              <li><span class="tag tag-laser">Laser</span> Tia phản xạ 8 lần kèm đường ngắm dự đoán</li>
               <li><span class="tag tag-triple">3 Tia</span> Bắn chùm 3 viên nảy tường</li>
-              <li><span class="tag tag-frag">Bom chùm</span> Nổ tung thành 8 mảnh đạn</li>
-              <li><span class="tag tag-homing">Tên lửa</span> Tự đuổi mục tiêu gần nhất</li>
+              <li><span class="tag tag-frag">Đạn nổ</span> Nổ diện rộng thành 10 mảnh (bấm Space kích nổ)</li>
+              <li><span class="tag tag-homing">Tên lửa</span> Tự tìm đường qua mê cung đuổi địch</li>
+              <li><span class="tag tag-gatling">Gatling</span> Súng máy liên thanh 18 viên</li>
+              <li><span class="tag tag-mine">Mìn</span> Đặt mìn ẩn sau xe &nbsp;|&nbsp; <span class="tag tag-shield">Khiên</span> Bất tử 6s</li>
             </ul>
           </div>
         </div>
@@ -71,6 +73,7 @@
             </div>
           </div>
           <div class="room-btns">
+            <button id="removeBotBtn" class="btn btn-ghost hidden">− Bớt Bot</button>
             <button id="addBotBtn" class="btn btn-secondary hidden">＋ Thêm Bot AI</button>
             <button id="startGameBtn" class="btn btn-primary hidden">▶ Bắt đầu trận</button>
           </div>
@@ -90,6 +93,7 @@
         </div>
         <div id="scoreboard" class="scoreboard"></div>
         <div class="hud-right">
+          <button id="hudRemoveBotBtn" class="btn btn-ghost btn-sm hidden">− Bot</button>
           <button id="hudAddBotBtn" class="btn btn-ghost btn-sm hidden">＋ Bot</button>
         </div>
       </div>

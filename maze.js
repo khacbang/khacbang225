@@ -100,7 +100,16 @@ function generateMaze(cols = 11, rows = 8, cellSize = 84, wallThickness = 6) {
     }
   }
 
-  return { cols, rows, cellSize, width, height, walls };
+  const cells = grid.map((row) =>
+    row.map((cell) => ({
+      top: cell.top,
+      right: cell.right,
+      bottom: cell.bottom,
+      left: cell.left,
+    }))
+  );
+
+  return { cols, rows, cellSize, width, height, walls, cells };
 }
 
 module.exports = { generateMaze };

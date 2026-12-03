@@ -11,6 +11,7 @@ const lobbyError = document.getElementById('lobbyError');
 const displayRoomCode = document.getElementById('displayRoomCode');
 const copyCodeBtn = document.getElementById('copyCodeBtn');
 const addBotBtn = document.getElementById('addBotBtn');
+const removeBotBtn = document.getElementById('removeBotBtn');
 const startGameBtn = document.getElementById('startGameBtn');
 const lobbyPlayers = document.getElementById('lobbyPlayers');
 
@@ -19,6 +20,7 @@ const roundBadge = document.getElementById('roundBadge');
 const weaponBadge = document.getElementById('weaponBadge');
 const scoreboard = document.getElementById('scoreboard');
 const hudAddBotBtn = document.getElementById('hudAddBotBtn');
+const hudRemoveBotBtn = document.getElementById('hudRemoveBotBtn');
 const killFeed = document.getElementById('killFeed');
 const soundToggle = document.getElementById('soundToggle');
 
@@ -31,6 +33,10 @@ let isHost = false;
 let currentMaze = null;
 let latestSnapshot = null;
 
+const renderState = new Map();
+const treadMarks = [];
+const muzzleFlashes = [];
+const shockRings = [];
 const particles = [];
 const laserBeams = [];
 let soundEnabled = true;
@@ -88,7 +94,9 @@ copyCodeBtn.addEventListener('click', async () => {
 });
 
 addBotBtn.addEventListener('click', () => socket.emit('add_bot'));
+removeBotBtn.addEventListener('click', () => socket.emit('remove_bot'));
 hudAddBotBtn.addEventListener('click', () => socket.emit('add_bot'));
+hudRemoveBotBtn.addEventListener('click', () => socket.emit('remove_bot'));
 startGameBtn.addEventListener('click', () => socket.emit('start_game'));
 
 socket.on('error_msg', (msg) => {
@@ -105,9 +113,12 @@ socket.on('joined', ({ code, playerId }) => {
 
 socket.on('lobby_update', (data) => {
   isHost = data.hostId === myId;
+  const hasBot = data.players.some((p) => p.isBot);
   addBotBtn.classList.toggle('hidden', !isHost || data.players.length >= 6);
+  removeBotBtn.classList.toggle('hidden', !isHost || !hasBot || data.players.length <= 1);
   startGameBtn.classList.toggle('hidden', !isHost);
   hudAddBotBtn.classList.toggle('hidden', !isHost || data.players.length >= 6);
+  hudRemoveBotBtn.classList.toggle('hidden', !isHost || !hasBot || data.players.length <= 1);
 
   lobbyPlayers.innerHTML = data.players
     .map(
@@ -127,16 +138,22 @@ socket.on('maze', (maze) => {
   currentMaze = maze;
   canvas.width = maze.width;
   canvas.height = maze.height;
+  renderState.clear();
+  treadMarks.length = 0;
+  laserBeams.length = 0;
+  shockRings.length = 0;
+  muzzleFlashes.length = 0;
   lobbyView.classList.add('hidden');
   gameView.classList.remove('hidden');
 });
 
 const WEAPON_LABELS = {
   normal: 'Đạn thường',
-  laser: '🎯 Laser (có tia ngắm)',
+  laser: '🎯 Laser (8 lần phản xạ)',
   triple: '🔱 3 Tia',
-  frag: '💣 Đạn nổ (bấm Space lần 2 để kích nổ)',
+  frag: '💣 Đạn nổ (bấm Space kích nổ)',
   homing: '🚀 Tên lửa đuổi',
+  gatling: '🔫 Súng máy Gatling',
   mine: '💥 Mìn nổ',
 };
 
@@ -172,19 +189,28 @@ socket.on('state', (snap) => {
     weaponBadge.textContent = WEAPON_LABELS[me.weapon] || 'Đạn thường';
   }
 
-  // Handle events (sound + particles + kill feed)
+  // Handle events (sound + particles + muzzle flash + shockwaves + kill feed)
   for (const ev of snap.events) {
     if (ev.type === 'shoot') {
       playTone(360, 0.07, 'square', 0.04);
+      muzzleFlashes.push({ x: ev.x, y: ev.y, life: 0.08 });
     } else if (ev.type === 'bounce') {
       playTone(640, 0.03, 'triangle', 0.025);
     } else if (ev.type === 'powerup') {
       playTone(880, 0.12, 'sine', 0.06);
     } else if (ev.type === 'laser') {
       playTone(960, 0.18, 'sawtooth', 0.07);
-      laserBeams.push({ points: ev.points, color: ev.color, life: 0.35 });
+      laserBeams.push({ points: ev.points, color: ev.color, life: 0.4 });
     } else if (ev.type === 'explosion') {
       playTone(110, 0.28, 'sawtooth', 0.09);
+      shockRings.push({
+        x: ev.x,
+        y: ev.y,
+        r: 6,
+        maxR: ev.small ? 36 : 56,
+        color: ev.color || '#fb923c',
+        life: 0.35,
+      });
       const count = ev.small ? 14 : 28;
       for (let i = 0; i < count; i++) {
         const ang = Math.random() * Math.PI * 2;
@@ -313,22 +339,38 @@ function drawPowerupCrate(pu) {
     ctx.arc(9, -8, 2.6, 0, Math.PI * 2);
     ctx.fill();
   } else if (pu.kind === 'homing') {
-    // Finned homing rocket
+    // Pointed AZ Tank / Tank Trouble rocket with red nose cone & swept fins
     ctx.save();
     ctx.rotate(-Math.PI / 4);
-    ctx.fillStyle = '#7e22ce';
+    ctx.fillStyle = '#334155';
+    ctx.fillRect(-6, -3, 10, 6);
+    ctx.fillStyle = '#e11d48';
     ctx.beginPath();
-    ctx.moveTo(9, 0);
-    ctx.lineTo(-4, -4);
-    ctx.lineTo(-4, 4);
+    ctx.moveTo(10, 0);
+    ctx.lineTo(4, -3.5);
+    ctx.lineTo(4, 3.5);
     ctx.closePath();
     ctx.fill();
-    ctx.fillStyle = '#ef4444';
     ctx.beginPath();
-    ctx.moveTo(-4, -4); ctx.lineTo(-8, -7); ctx.lineTo(-6, 0);
-    ctx.lineTo(-8, 7); ctx.lineTo(-4, 4);
+    ctx.moveTo(-4, -3); ctx.lineTo(-9, -6.5); ctx.lineTo(-7, -2);
+    ctx.lineTo(-7, 2); ctx.lineTo(-9, 6.5); ctx.lineTo(-4, 3);
+    ctx.closePath();
     ctx.fill();
     ctx.restore();
+  } else if (pu.kind === 'gatling') {
+    // Rotary 4-barrel minigun icon
+    ctx.fillStyle = '#334155';
+    ctx.fillRect(-9, -4, 7, 8);
+    ctx.strokeStyle = '#ca8a04';
+    ctx.lineWidth = 1.6;
+    for (const dy of [-3.5, -1.2, 1.2, 3.5]) {
+      ctx.beginPath();
+      ctx.moveTo(-2, dy);
+      ctx.lineTo(9, dy);
+      ctx.stroke();
+    }
+    ctx.fillStyle = '#1e293b';
+    ctx.fillRect(6, -5, 2.5, 10);
   } else if (pu.kind === 'mine') {
     // Spiky circular landmine (Booby Trap / Mìn nổ)
     ctx.strokeStyle = '#1e293b';
@@ -366,10 +408,152 @@ function drawPowerupCrate(pu) {
   ctx.restore();
 }
 
-function drawTank(p) {
+function raySegmentHit(ox, oy, dx, dy, rect) {
+  const invX = dx !== 0 ? 1 / dx : 1e12;
+  const invY = dy !== 0 ? 1 / dy : 1e12;
+  const t1 = (rect.x - ox) * invX;
+  const t2 = (rect.x + rect.w - ox) * invX;
+  const t3 = (rect.y - oy) * invY;
+  const t4 = (rect.y + rect.h - oy) * invY;
+
+  const tminX = Math.min(t1, t2);
+  const tmaxX = Math.max(t1, t2);
+  const tminY = Math.min(t3, t4);
+  const tmaxY = Math.max(t3, t4);
+
+  const tEnter = Math.max(tminX, tminY);
+  const tExit = Math.min(tmaxX, tmaxY);
+
+  if (tExit < 0 || tEnter > tExit || tEnter < 0.001) return null;
+  let nx = 0;
+  let ny = 0;
+  if (tminX > tminY) nx = dx > 0 ? -1 : 1;
+  else ny = dy > 0 ? -1 : 1;
+  return { t: tEnter, nx, ny };
+}
+
+function raycastWalls(ox, oy, dx, dy, walls, maxDist = 2000) {
+  let bestT = maxDist;
+  let bestHit = null;
+  for (const w of walls) {
+    const hit = raySegmentHit(ox, oy, dx, dy, w);
+    if (hit && hit.t < bestT) {
+      bestT = hit.t;
+      bestHit = hit;
+    }
+  }
+  return bestHit;
+}
+
+function computeLaserPreview(x, y, angle, maze) {
+  const BARREL_LEN = 20;
+  const BULLET_R = 4;
+  const dirX = Math.cos(angle);
+  const dirY = Math.sin(angle);
+
+  // Match server barrelWallHit check with expanded wall rects
+  let bestHit = null;
+  let bestT = BARREL_LEN + BULLET_R;
+  for (const w of maze.walls) {
+    const exp = { x: w.x - BULLET_R, y: w.y - BULLET_R, w: w.w + BULLET_R * 2, h: w.h + BULLET_R * 2 };
+    const hit = raySegmentHit(x, y, dirX, dirY, exp);
+    if (hit && hit.t < bestT) {
+      bestT = hit.t;
+      bestHit = hit;
+    }
+  }
+
+  const spawnDist = bestHit ? Math.max(0, bestHit.t - 0.5) : BARREL_LEN;
+  let cx = x + dirX * spawnDist;
+  let cy = y + dirY * spawnDist;
+  let dx = dirX;
+  let dy = dirY;
+  if (bestHit) {
+    const dot = dirX * bestHit.nx + dirY * bestHit.ny;
+    if (dot < 0) {
+      dx = dirX - 2 * dot * bestHit.nx;
+      dy = dirY - 2 * dot * bestHit.ny;
+    }
+  }
+
+  const points = [{ x: cx, y: cy }];
+  let remaining = 1800;
+  for (let bounce = 0; bounce < 8 && remaining > 0; bounce++) {
+    const hit = raycastWalls(cx, cy, dx, dy, maze.walls, remaining);
+    const segLen = hit ? Math.min(remaining, hit.t) : remaining;
+    const nx = cx + dx * segLen;
+    const ny = cy + dy * segLen;
+    points.push({ x: nx, y: ny });
+    remaining -= segLen;
+    if (!hit || remaining <= 0) break;
+    cx = nx + hit.nx * 1.5;
+    cy = ny + hit.ny * 1.5;
+    const dot = dx * hit.nx + dy * hit.ny;
+    dx = dx - 2 * dot * hit.nx;
+    dy = dy - 2 * dot * hit.ny;
+  }
+  return points;
+}
+
+function drawHomingMissile(b, now) {
+  const ang = b.angle || 0;
   ctx.save();
-  ctx.translate(p.x, p.y);
-  ctx.rotate(p.angle);
+  ctx.translate(b.x, b.y);
+  ctx.rotate(ang);
+
+  // Exhaust flame when locked & tracking
+  if (b.locked) {
+    const flicker = 5 + Math.sin(now * 0.06) * 2.5;
+    ctx.fillStyle = '#f97316';
+    ctx.beginPath();
+    ctx.moveTo(-7, -2.5);
+    ctx.lineTo(-7 - flicker, 0);
+    ctx.lineTo(-7, 2.5);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = '#fde047';
+    ctx.beginPath();
+    ctx.moveTo(-7, -1.2);
+    ctx.lineTo(-7 - flicker * 0.6, 0);
+    ctx.lineTo(-7, 1.2);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  // Swept red tail fins
+  ctx.fillStyle = '#dc2626';
+  ctx.beginPath();
+  ctx.moveTo(-4, -3);
+  ctx.lineTo(-9, -6.5);
+  ctx.lineTo(-7, -2);
+  ctx.lineTo(-7, 2);
+  ctx.lineTo(-9, 6.5);
+  ctx.lineTo(-4, 3);
+  ctx.closePath();
+  ctx.fill();
+
+  // Metallic missile body
+  ctx.fillStyle = '#1e293b';
+  ctx.fillRect(-7, -3, 12, 6);
+  ctx.fillStyle = '#94a3b8';
+  ctx.fillRect(-4, -1.5, 8, 3);
+
+  // Red pointed warhead nose cone
+  ctx.fillStyle = '#ef4444';
+  ctx.beginPath();
+  ctx.moveTo(11, 0);
+  ctx.lineTo(5, -3.5);
+  ctx.lineTo(5, 3.5);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.restore();
+}
+
+function drawTank(p, rx, ry, rAngle, isTargeted, now) {
+  ctx.save();
+  ctx.translate(rx, ry);
+  ctx.rotate(rAngle);
 
   // Treads
   ctx.fillStyle = '#1e293b';
@@ -385,9 +569,9 @@ function drawTank(p) {
   ctx.fill();
   ctx.stroke();
 
-  // Barrel
+  // Barrel (20px from center, matching server BARREL_LEN)
   ctx.fillStyle = '#334155';
-  ctx.fillRect(4, -3, 18, 6);
+  ctx.fillRect(4, -3, 16, 6);
 
   // Turret cap
   ctx.fillStyle = p.color.dark;
@@ -401,7 +585,7 @@ function drawTank(p) {
   ctx.fillStyle = '#0f172a';
   ctx.font = '600 11px Segoe UI, sans-serif';
   ctx.textAlign = 'center';
-  ctx.fillText(p.name, p.x, p.y - 21);
+  ctx.fillText(p.name, rx, ry - 21);
 
   // Energy shield bubble
   if (p.shielded) {
@@ -410,22 +594,45 @@ function drawTank(p) {
     ctx.fillStyle = 'rgba(56, 189, 248, 0.16)';
     ctx.lineWidth = 2.2;
     ctx.beginPath();
-    ctx.arc(p.x, p.y, 21, 0, Math.PI * 2);
+    ctx.arc(rx, ry, 21, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
     ctx.restore();
   }
 
-  // Dotted laser aiming sight for local player holding Laser
-  if (p.id === myId && p.weapon === 'laser') {
+  // Target-lock reticle when chased by a homing missile
+  if (isTargeted) {
     ctx.save();
-    ctx.strokeStyle = 'rgba(225, 29, 72, 0.55)';
-    ctx.lineWidth = 1.5;
-    ctx.setLineDash([5, 5]);
+    const pulse = 22 + Math.sin(now * 0.015) * 2.5;
+    ctx.strokeStyle = 'rgba(239, 68, 68, 0.85)';
+    ctx.lineWidth = 1.8;
+    ctx.setLineDash([4, 3]);
     ctx.beginPath();
-    ctx.moveTo(p.x + Math.cos(p.angle) * 23, p.y + Math.sin(p.angle) * 23);
-    ctx.lineTo(p.x + Math.cos(p.angle) * 260, p.y + Math.sin(p.angle) * 260);
+    ctx.arc(rx, ry, pulse, 0, Math.PI * 2);
     ctx.stroke();
+    ctx.restore();
+  }
+
+  // Multi-bounce predicted laser aiming sight (8 bounces, 1800px)
+  if (p.weapon === 'laser' && currentMaze) {
+    const pts = computeLaserPreview(rx, ry, rAngle, currentMaze);
+    ctx.save();
+    ctx.strokeStyle = p.id === myId ? 'rgba(225, 29, 72, 0.78)' : 'rgba(225, 29, 72, 0.35)';
+    ctx.lineWidth = p.id === myId ? 1.8 : 1.2;
+    ctx.setLineDash([7, 5]);
+    ctx.beginPath();
+    pts.forEach((pt, idx) => {
+      if (idx === 0) ctx.moveTo(pt.x, pt.y);
+      else ctx.lineTo(pt.x, pt.y);
+    });
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = p.id === myId ? 'rgba(225, 29, 72, 0.85)' : 'rgba(225, 29, 72, 0.45)';
+    for (let i = 1; i < pts.length; i++) {
+      ctx.beginPath();
+      ctx.arc(pts[i].x, pts[i].y, 2.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
     ctx.restore();
   }
 }
@@ -454,6 +661,23 @@ function render(now) {
       ctx.stroke();
     }
 
+    // Fading tank tread marks
+    for (let i = treadMarks.length - 1; i >= 0; i--) {
+      const tm = treadMarks[i];
+      tm.life -= dt;
+      if (tm.life <= 0) {
+        treadMarks.splice(i, 1);
+        continue;
+      }
+      ctx.save();
+      ctx.translate(tm.x, tm.y);
+      ctx.rotate(tm.angle);
+      ctx.fillStyle = `rgba(100, 116, 139, ${Math.min(0.22, tm.life * 0.14)})`;
+      ctx.fillRect(-2, -13, 3, 4);
+      ctx.fillRect(-2, 9, 3, 4);
+      ctx.restore();
+    }
+
     // Powerups
     if (latestSnapshot) {
       for (const pu of latestSnapshot.powerups) {
@@ -474,14 +698,61 @@ function render(now) {
         }
       }
 
-      // Tanks
-      for (const p of latestSnapshot.players) {
-        if (p.alive) drawTank(p);
+      // Collect locked homing target IDs
+      const targetedIds = new Set();
+      for (const b of latestSnapshot.bullets) {
+        if (b.kind === 'homing' && b.locked && b.targetId) {
+          targetedIds.add(b.targetId);
+        }
       }
 
-      // Bullets
+      // Smoothly interpolated tanks
+      const alpha = Math.min(1, dt * 22);
+      for (const p of latestSnapshot.players) {
+        if (!p.alive) {
+          renderState.delete(p.id);
+          continue;
+        }
+        let rs = renderState.get(p.id);
+        if (!rs || Math.hypot(p.x - rs.x, p.y - rs.y) > 90) {
+          rs = { x: p.x, y: p.y, angle: p.angle, lastTreadX: p.x, lastTreadY: p.y };
+          renderState.set(p.id, rs);
+        } else {
+          rs.x += (p.x - rs.x) * alpha;
+          rs.y += (p.y - rs.y) * alpha;
+          let da = p.angle - rs.angle;
+          while (da > Math.PI) da -= Math.PI * 2;
+          while (da < -Math.PI) da += Math.PI * 2;
+          rs.angle += da * alpha;
+        }
+        if (Math.hypot(rs.x - rs.lastTreadX, rs.y - rs.lastTreadY) > 10) {
+          treadMarks.push({ x: rs.x, y: rs.y, angle: rs.angle, life: 2.0 });
+          if (treadMarks.length > 180) treadMarks.shift();
+          rs.lastTreadX = rs.x;
+          rs.lastTreadY = rs.y;
+        }
+        drawTank(p, rs.x, rs.y, rs.angle, targetedIds.has(p.id), now);
+      }
+
+      // Bullets & Homing Missiles
       for (const b of latestSnapshot.bullets) {
-        ctx.fillStyle = b.kind === 'frag' ? '#0f172a' : b.kind === 'homing' ? '#9333ea' : '#0f172a';
+        if (b.kind === 'homing') {
+          drawHomingMissile(b, now);
+          if (Math.random() < 0.55) {
+            const ang = b.angle || 0;
+            particles.push({
+              x: b.x - Math.cos(ang) * 9,
+              y: b.y - Math.sin(ang) * 9,
+              vx: -Math.cos(ang) * 25 + (Math.random() - 0.5) * 18,
+              vy: -Math.sin(ang) * 25 + (Math.random() - 0.5) * 18,
+              r: b.locked ? 2.6 : 1.8,
+              color: b.locked ? '#fb923c' : '#94a3b8',
+              life: 0.28,
+            });
+          }
+          continue;
+        }
+        ctx.fillStyle = b.kind === 'frag' ? '#0f172a' : b.kind === 'gatling' ? '#ca8a04' : '#0f172a';
         ctx.beginPath();
         ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
         ctx.fill();
@@ -492,6 +763,43 @@ function render(now) {
           ctx.fill();
         }
       }
+    }
+
+    // Muzzle flashes
+    for (let i = muzzleFlashes.length - 1; i >= 0; i--) {
+      const mf = muzzleFlashes[i];
+      mf.life -= dt;
+      if (mf.life <= 0) {
+        muzzleFlashes.splice(i, 1);
+        continue;
+      }
+      ctx.save();
+      ctx.globalAlpha = Math.min(1, mf.life * 12);
+      ctx.fillStyle = '#fde047';
+      ctx.beginPath();
+      ctx.arc(mf.x, mf.y, 7, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // Explosion shockwave rings
+    for (let i = shockRings.length - 1; i >= 0; i--) {
+      const sr = shockRings[i];
+      sr.life -= dt;
+      if (sr.life <= 0) {
+        shockRings.splice(i, 1);
+        continue;
+      }
+      const prog = 1 - sr.life / 0.35;
+      const curR = sr.r + (sr.maxR - sr.r) * prog;
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, (1 - prog) * 0.75);
+      ctx.strokeStyle = sr.color;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(sr.x, sr.y, curR, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
     }
 
     // Laser beams

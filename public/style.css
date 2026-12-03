@@ -133,6 +133,9 @@ input[type="text"]:focus { border-color: var(--accent); }
 .tag-triple { background: rgba(56, 189, 248, 0.2); color: #7dd3fc; }
 .tag-frag { background: rgba(251, 146, 60, 0.2); color: #fdba74; }
 .tag-homing { background: rgba(192, 132, 252, 0.2); color: #d8b4fe; }
+.tag-gatling { background: rgba(234, 179, 8, 0.2); color: #fde047; }
+.tag-mine { background: rgba(239, 68, 68, 0.2); color: #fca5a5; }
+.tag-shield { background: rgba(14, 165, 233, 0.2); color: #7dd3fc; }
 
 .room-header {
   display: flex;
