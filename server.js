@@ -16,12 +16,12 @@ const DT = 1 / TICK_RATE;
 
 const TANK_RADIUS = 15;
 const BARREL_LEN = TANK_RADIUS + 5;
-const TANK_SPEED = 126;
-const TANK_REV_SPEED = 86;
-const TANK_TURN_SPEED = 3.1;
+const TANK_SPEED = 152;
+const TANK_REV_SPEED = 104;
+const TANK_TURN_SPEED = 3.4;
 
 const BULLET_RADIUS = 4;
-const BULLET_SPEED = 235;
+const BULLET_SPEED = 282;
 const BULLET_LIFETIME = 10.0;
 const MAX_BULLETS_PER_TANK = 5;
 
@@ -404,7 +404,7 @@ function fireWeapon(room, tank) {
     tank.ammo--;
     if (tank.ammo <= 0) tank.weapon = 'normal';
     const spread = (Math.random() - 0.5) * 0.18;
-    spawnBullet(room, tank, mx, my, fireAngle + spread, 'gatling', 270, 5.5, initialBounces);
+    spawnBullet(room, tank, mx, my, fireAngle + spread, 'gatling', 324, 5.5, initialBounces);
     room.events.push({ type: 'shoot', x: mx, y: my });
     return;
   }
@@ -412,7 +412,7 @@ function fireWeapon(room, tank) {
   if (tank.weapon === 'frag') {
     tank.cooldown = 0.4;
     tank.weapon = 'normal';
-    spawnBullet(room, tank, mx, my, fireAngle, 'frag', 195, 1.8, initialBounces);
+    spawnBullet(room, tank, mx, my, fireAngle, 'frag', 234, 5.0, initialBounces);
     room.events.push({ type: 'shoot', x: mx, y: my });
     return;
   }
@@ -420,7 +420,7 @@ function fireWeapon(room, tank) {
   if (tank.weapon === 'homing') {
     tank.cooldown = 0.4;
     tank.weapon = 'normal';
-    spawnBullet(room, tank, mx, my, fireAngle, 'homing', 185, 10.5, initialBounces);
+    spawnBullet(room, tank, mx, my, fireAngle, 'homing', 222, 10.5, initialBounces);
     room.events.push({ type: 'shoot', x: mx, y: my });
     return;
   }
@@ -474,6 +474,7 @@ function spawnBullet(room, tank, x, y, angle, kind, speed, life, initialBounces 
     age: 0,
     bounces: initialBounces,
     targetId: null,
+    targetColor: null,
   });
 }
 
@@ -489,7 +490,7 @@ function detonateFrag(room, b) {
   // Scatter 10 shrapnel pieces
   for (let k = 0; k < 10; k++) {
     const ang = (Math.PI * 2 * k) / 10;
-    spawnBullet(room, owner, b.x, b.y, ang, 'normal', 220, 2.6);
+    spawnBullet(room, owner, b.x, b.y, ang, 'normal', 264, 2.6);
   }
   room.events.push({ type: 'explosion', x: b.x, y: b.y, color: '#fb923c', small: false });
 }
@@ -763,7 +764,7 @@ function stepRoom(room) {
     b.age += DT;
     b.life -= DT;
 
-    if (b.kind === 'homing' && b.age >= 0.4) {
+    if (b.kind === 'homing' && b.age >= 0.25) {
       let candidates = room.players.filter((p) => p.alive && p.id !== b.ownerId);
       if (candidates.length === 0) {
         candidates = room.players.filter((p) => p.alive);
@@ -784,6 +785,7 @@ function stepRoom(room) {
 
       if (bestTarget && bestNav) {
         b.targetId = bestTarget.id;
+        b.targetColor = bestTarget.color.body;
         const dxT = bestTarget.x - b.x;
         const dyT = bestTarget.y - b.y;
         const distT = Math.hypot(dxT, dyT) || 1;
@@ -831,6 +833,7 @@ function stepRoom(room) {
         b.vy = Math.sin(newAngle) * speed;
       } else {
         b.targetId = null;
+        b.targetColor = null;
       }
     }
 
@@ -946,8 +949,9 @@ function stepRoom(room) {
       color: b.color,
       r: b.radius,
       angle: Math.round(Math.atan2(b.vy, b.vx) * 100) / 100,
-      locked: b.kind === 'homing' && b.age >= 0.4,
+      locked: b.kind === 'homing' && b.age >= 0.25 && !!b.targetId,
       targetId: b.targetId || null,
+      targetColor: b.targetColor || null,
     })),
     mines: room.mines.map((m) => ({
       x: Math.round(m.x * 10) / 10,

@@ -497,28 +497,30 @@ function computeLaserPreview(x, y, angle, maze) {
 
 function drawHomingMissile(b, now, targetColor) {
   const ang = b.angle || 0;
-  const accent = targetColor || '#ef4444';
+  const accent = targetColor || '#64748b';
   ctx.save();
   ctx.translate(b.x, b.y);
   ctx.rotate(ang);
 
-  // Exhaust flame when locked & tracking
+  // Exhaust glow matching target tank color when locked & tracking
   if (b.locked) {
     const flicker = 5 + Math.sin(now * 0.06) * 2.5;
-    ctx.fillStyle = '#f97316';
+    ctx.fillStyle = accent;
     ctx.beginPath();
-    ctx.moveTo(-7, -2.5);
+    ctx.moveTo(-7, -2.6);
     ctx.lineTo(-7 - flicker, 0);
-    ctx.lineTo(-7, 2.5);
+    ctx.lineTo(-7, 2.6);
     ctx.closePath();
     ctx.fill();
-    ctx.fillStyle = '#fde047';
+    ctx.fillStyle = '#ffffff';
+    ctx.globalAlpha = 0.65;
     ctx.beginPath();
     ctx.moveTo(-7, -1.2);
-    ctx.lineTo(-7 - flicker * 0.6, 0);
+    ctx.lineTo(-7 - flicker * 0.55, 0);
     ctx.lineTo(-7, 1.2);
     ctx.closePath();
     ctx.fill();
+    ctx.globalAlpha = 1;
   }
 
   // Swept tail fins matching target accent
@@ -741,21 +743,21 @@ function render(now) {
           const targetTank = (b.locked && b.targetId)
             ? latestSnapshot.players.find((p) => p.id === b.targetId)
             : null;
-          const targetColor = targetTank ? targetTank.color.body : null;
+          const targetColor = b.targetColor || (targetTank ? targetTank.color.body : null);
           const trailColor = targetColor || '#94a3b8';
           drawHomingMissile(b, now, targetColor);
-          if (Math.random() < 0.9) {
-            const ang = b.angle || 0;
-            particles.push({
-              x: b.x - Math.cos(ang) * 10,
-              y: b.y - Math.sin(ang) * 10,
-              vx: -Math.cos(ang) * 16 + (Math.random() - 0.5) * 16,
-              vy: -Math.sin(ang) * 16 + (Math.random() - 0.5) * 16,
-              r: b.locked ? 4.2 + Math.random() * 2.2 : 2.5,
-              color: trailColor,
-              life: 0.55,
-            });
-          }
+          const ang = b.angle || 0;
+          particles.push({
+            x: b.x - Math.cos(ang) * 10,
+            y: b.y - Math.sin(ang) * 10,
+            vx: -Math.cos(ang) * 14 + (Math.random() - 0.5) * 16,
+            vy: -Math.sin(ang) * 14 + (Math.random() - 0.5) * 16,
+            r: b.locked ? 4.8 + Math.random() * 2.2 : 2.6,
+            color: trailColor,
+            life: 0.72,
+            maxLife: 0.72,
+            smoke: true,
+          });
           continue;
         }
         ctx.fillStyle = b.kind === 'frag' ? '#0f172a' : b.kind === 'gatling' ? '#ca8a04' : '#0f172a';
@@ -839,12 +841,20 @@ function render(now) {
       }
       pt.x += pt.vx * dt;
       pt.y += pt.vy * dt;
+      if (pt.smoke) pt.r += dt * 4;
       ctx.save();
-      ctx.globalAlpha = Math.max(0, pt.life * 1.5);
+      ctx.globalAlpha = pt.smoke
+        ? Math.max(0, (pt.life / (pt.maxLife || 0.72)) * 0.85)
+        : Math.max(0, pt.life * 1.5);
       ctx.fillStyle = pt.color;
       ctx.beginPath();
       ctx.arc(pt.x, pt.y, pt.r, 0, Math.PI * 2);
       ctx.fill();
+      if (pt.smoke) {
+        ctx.strokeStyle = 'rgba(15, 23, 42, 0.25)';
+        ctx.lineWidth = 0.8;
+        ctx.stroke();
+      }
       ctx.restore();
     }
 
